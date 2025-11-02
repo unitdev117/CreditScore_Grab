@@ -1,0 +1,25 @@
+# Ignore data files
+*.csv
+*.CSV
+*.parquet
+*.PARQUET
+*.parq
+
+# Ignore these data folders if present
+DatasetCSV/
+Sharded_Parquet/
+
+# Python / notebooks
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+env/
+venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
