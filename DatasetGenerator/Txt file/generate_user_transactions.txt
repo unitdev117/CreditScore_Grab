@@ -1,0 +1,132 @@
+Environment & Libraries : 
+
+Use only: numpy, pandas, and faker (+ standard library like uuid, random, datetime, pathlib, typing if needed).
+
+Assume the script is saved as generate_user_transactions.py and will read users from ../DatasetCSV/user.csv.
+
+Inputs : 
+
+Read ../DatasetCSV/user.csv and use the column user_id (there are exactly 10,000 unique users). Assert uniqueness and count.
+
+If the file or column is missing, raise a clear error.
+
+Config Block (put at the top with VERY CLEAR comments “← change here”)
+
+RANDOM_SEED = 42
+NUM_DAYS = 45             # ← change here to control how many days to generate
+AVG_TXNS_PER_USER = (3, 5) # ← change here to control average daily transactions per user (inclusive range)
+END_DATE = “today”         # if “today”, end on current date; else allow YYYY-MM-DD
+OUTPUT_PATH = “../DatasetCSV/transactions.csv”
+
+
+Compute START_DATE = END_DATE - NUM_DAYS + 1.
+
+Print the resolved dates.
+
+Rows to Generate
+
+For each user_id and for each day in [START_DATE … END_DATE], draw the number of transactions for that user-day such that the average per day across users is between 3 and 5 (use a Poisson or a uniform integer in [3,5], but allow some days with 0–8 to add realism).
+
+Total rows should be roughly 10,000 users × NUM_DAYS × ~4 avg/day (for 45 days ≈ 1.8M rows). Ensure memory-safety (generate in daily/user batches and append to disk).
+
+Schema & Formatting (exact column names)
+
+transaction_id → globally unique (UUIDv4 string).
+
+user_id → from user.csv.
+
+transaction_date → YYYY-MM-DD within the window.
+
+transaction_time → HH:MM:SS (24h), realistic diurnal pattern (more activity 8–22h).
+
+merchant_id → synthetic like M####### (string).
+
+merchant_category → one of: ["Groceries","Transport","Online Shopping","Utilities","Dining","Entertainment","Travel","Healthcare","Education","Fuel","Subscriptions","Bill Payments"] with reasonable probabilities.
+
+transaction_amount → positive numeric with 2 decimals; distribution depends on category (e.g., Groceries 100–2000 INR mode ~600; Transport 20–800; Dining 150–3000; Online 200–10000; Utilities/Bills 300–12000; Fuel 200–2500; Travel 1000–50000; Subscriptions 50–999; Healthcare 300–30000; Education 500–50000). Add 1–3% chance of micro-amounts (<₹10) to simulate reversals/verification.
+
+payment_method → from ["Cash","Credit Card","Debit Card","UPI","Wallet","NetBanking"] (UPI and cards most common).
+
+transaction_type → ["Debit","Credit","Refund"] with rules:
+
+Most are Debit.
+
+Credit for refunds/cashback/salary; pair some Credit as refunds of recent Debit in same category.
+
+Refund can be separate label; if used, set amount similar to the debited txn and optionally negative sign only in balance calc (see below).
+
+transaction_status → ["Success","Pending","Failed"] with probabilities ≈ 94%/3%/3%; if Failed, amount still recorded but should not affect balance.
+
+location (optional) → city and country using Faker, skewed to Indian cities; include columns city and country.
+
+device_channel (optional) → ["Mobile","Web","POS"] (Mobile dominant).
+
+balance_after_transaction (optional) → Simulate per-user daily running balance:
+
+Initialize each user with a random starting balance ₹2,000–₹200,000.
+
+Apply only Success txns: Debit subtracts, Credit/Refund adds.
+
+Do not allow negative balances more than 5% of users; if negative, clamp with occasional auto-credit (simulate top-up/salary) randomly.
+
+Data Quality & Consistency Rules
+
+Ensure transaction_date matches the day grouping and transaction_time is within 00:00:00–23:59:59.
+
+For categories like Utilities/Bill Payments/Subscriptions, cluster on typical due dates (days 1–10 and 25–31).
+
+Add time-of-day patterns: Transport peaks at 08:00–10:00 and 18:00–21:00; Dining 12:00–15:00 & 19:00–22:30; Groceries weekends and 10:00–20:00.
+
+For Pending → time tends to be recent (last 1–2 days).
+
+For Failed → optionally mark a small note column failure_reason (e.g., “Insufficient funds”, “Network error”) or omit entirely if not in schema—stick to schema above (omit the extra column).
+
+Output
+
+Write to OUTPUT_PATH as CSV with header, UTF-8, index=False.
+
+Use chunked appends (e.g., per day) to avoid high RAM usage; create the file with header on first write, then append without header.
+
+After writing, print a summary: number of users, days, total transactions, and value distribution by category & status.
+
+Reproducibility & Logging
+
+Set numpy and random seeds from RANDOM_SEED.
+
+Log progress every N days processed.
+
+Validation (fail fast)
+
+Assert:
+
+transactions.user_id ⊆ users.user_id and count of unique users in transactions equals users count unless NUM_DAYS is 0.
+
+All dates within the window.
+
+No duplicate transaction_id.
+
+transaction_amount > 0 (stored as positive numbers; sign handled only in balance arithmetic).
+
+Print a few sample rows (head) at the end.
+
+Deliverables
+
+Save the script to generate_user_transactions.py.
+
+On run, it produces ../DatasetCSV/transactions.csv.
+
+In the script, clearly mark the “Config Block” with comments showing exactly where to change NUM_DAYS and AVG_TXNS_PER_USER.
+
+Print usage instructions at the end, e.g.:
+
+python ../DatasetCSV/generate_transactions.py
+Generated 1,800,xxx transactions for 10,000 users across 45 days.
+Output: ../DatasetCSV/transactions.csv
+
+
+Important
+
+Do not invent additional libraries.
+
+Keep the schema exactly as listed (optional columns included if implemented):
+transaction_id,user_id,transaction_date,transaction_time,merchant_id,merchant_category,transaction_amount,payment_method,transaction_type,transaction_status,city,country,device_channel,balance_after_transaction

@@ -1,0 +1,50 @@
+Key Field Categories
+1. User & Trip Identifiers
+
+user_id → link to your existing user dataset (imported from users.csv).
+
+trip_id → unique per trip (imported from trip.csv).
+
+
+2. Trip Context Features
+
+avg_speed_kmph → average speed.
+
+
+3. Driving Behavior Metrics (Core Features for ML)
+
+Acceleration/Braking
+
+hard_acceleration_events (count per trip).
+
+hard_braking_events (count per trip).
+
+avg_acceleration_mps2.
+
+Speed Profile
+
+overspeeding_events (count of times > speed limit).
+
+max_speed_kmph.
+
+time_over_speed_limit_%.
+
+sharp_turns (count).
+
+lane_deviation_events (count, if simulating distracted driving).
+
+phone_usage_events (count).
+
+4. Safety & Compliance Indicators
+
+seatbelt_compliance (boolean / percentage).
+
+signal_violation_events.
+
+red_light_jumps.
+
+5. Outcome / Derived Labels
+
+safety_score (0–100, Uber-style telematics score combining metrics).
+
+incident_flag (boolean: accident/near-miss).
